@@ -21,22 +21,18 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.compile.JavaCompile
-import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import tapmoc.configureKotlinCompatibility
 
 class BuildSupport : Plugin<Project> {
   override fun apply(project: Project) {
-    project.configureKotlinCompatibility(project.getVersionByName("kotlinCoreLibrariesVersion"))
-
     // `project.configureJavaCompatibility(8)` is not used as the code would compile with JDK 8.
     // This will fail as `RealBufferedSource.kt` uses a Java API not available in Java 8:` InputStream.transferTo`
     // To use `project.configureJavaCompatibility`, the min supported Java version would need to be bumped to 11
     project.tasks.withType(KotlinCompile::class.java).configureEach {
       compilerOptions {
         jvmTarget.set(JvmTarget.JVM_1_8)
-        jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+        freeCompilerArgs.add("-Xjvm-default=all")
       }
     }
     project.tasks.withType(JavaCompile::class.java) {

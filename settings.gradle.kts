@@ -1,25 +1,48 @@
+pluginManagement {
+  includeBuild("build-support")
+  repositories {
+    maven {
+      name = "aliyun"
+      setUrl("https://packages.aliyun.com/66b7f208953179b1ec5f5db8/maven/2486646-snapshot-3qr5na")
+      credentials {
+        username = "66b7e3a18043c5959c0c01e2"
+        password = "no2udBiPX]2("
+      }
+    }
+    maven { setUrl("https://mirrors.tencent.com/nexus/repository/maven-tencent/") }
+    maven { setUrl("https://maven.aliyun.com/repository/public") }
+    gradlePluginPortal()
+    mavenCentral()
+    google()
+  }
+}
+
+dependencyResolutionManagement {
+  repositories {
+    maven {
+      name = "aliyun"
+      setUrl("https://packages.aliyun.com/66b7f208953179b1ec5f5db8/maven/2486646-snapshot-3qr5na")
+      credentials {
+        username = "66b7e3a18043c5959c0c01e2"
+        password = "no2udBiPX]2("
+      }
+    }
+    maven { setUrl("https://mirrors.tencent.com/nexus/repository/maven-tencent/") }
+    maven { setUrl("https://maven.aliyun.com/repository/public") }
+    mavenCentral()
+    google()
+  }
+}
+
 rootProject.name = "okio-parent"
 
 includeBuild("build-support")
 
 include(":okio")
-include(":okio-assetfilesystem")
 include(":okio-bom")
 include(":okio-fakefilesystem")
-if (System.getProperty("kjs", "true").toBoolean()) {
-  include(":okio-nodefilesystem")
-}
 include(":okio-testing-support")
-include(":okio:jvm:jmh")
-if (System.getProperty("kwasm", "true").toBoolean()) {
-  include(":okio-wasifilesystem")
-}
-include(":samples")
 
-// The Android test module doesn't work in IntelliJ. Use Android Studio or the command line.
-if (System.getProperties().containsKey("android.injected.invoked.from.ide") ||
-  System.getenv("ANDROID_HOME") != null) {
-  include(":android-test")
-}
+// Android test app is not part of the Kuikly internal artifact build.
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

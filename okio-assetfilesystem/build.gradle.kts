@@ -5,7 +5,6 @@ plugins {
   id("com.android.library")
   id("org.jetbrains.dokka")
   id("com.vanniktech.maven.publish.base")
-  id("binary-compatibility-validator")
   id("build-support")
 }
 

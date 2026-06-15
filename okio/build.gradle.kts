@@ -2,7 +2,6 @@ import aQute.bnd.gradle.BundleTaskExtension
 import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
-import kotlinx.validation.ApiValidationExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTargetWithTests
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
@@ -11,11 +10,9 @@ import org.jetbrains.kotlin.konan.target.Family
 
 plugins {
   kotlin("multiplatform")
-  id("app.cash.burst")
   id("org.jetbrains.dokka")
   id("com.vanniktech.maven.publish.base")
   id("build-support")
-  id("binary-compatibility-validator")
 }
 
 /*
@@ -71,7 +68,9 @@ kotlin {
       }
     }
 
-    val commonMain by getting
+    val commonMain by getting {
+      kotlin.srcDir("src/hashFunctions/kotlin")
+    }
     val commonTest by getting {
       dependencies {
         implementation(libs.kotlin.test)
@@ -79,12 +78,8 @@ kotlin {
       }
     }
 
-    val hashFunctions by creating {
-      dependsOn(commonMain)
-    }
-
     val nonAppleMain by creating {
-      dependsOn(hashFunctions)
+      dependsOn(commonMain)
     }
 
     val nonWasmTest by creating {
@@ -96,7 +91,6 @@ kotlin {
     }
 
     val nonJvmMain by creating {
-      dependsOn(hashFunctions)
       dependsOn(commonMain)
     }
 
@@ -171,6 +165,9 @@ kotlin {
                 children = linuxTargets,
               ).also { linuxMain ->
                 linuxMain.dependsOn(nonAppleMain)
+              }
+              for (childTarget in ohosTargets) {
+                get("${childTarget}Main").dependsOn(unixMain)
               }
               createSourceSet(
                 name = "appleMain",
@@ -259,10 +256,4 @@ configure<MavenPublishBaseExtension> {
   configure(
     KotlinMultiplatform(javadocJar = JavadocJar.Empty()),
   )
-}
-
-plugins.withId("binary-compatibility-validator") {
-  configure<ApiValidationExtension> {
-    ignoredProjects += "jmh"
-  }
 }

@@ -21,17 +21,24 @@ plugins {
 buildscript {
   dependencies {
     classpath(libs.android.gradle.plugin)
-    classpath(libs.burst.gradle.plugin)
     classpath(libs.dokka)
     classpath(libs.jmh.gradle.plugin)
-    classpath(libs.binaryCompatibilityValidator)
     classpath(libs.spotless)
     classpath(libs.bnd)
     classpath(libs.vanniktech.publish.plugin)
-    classpath(libs.tapmoc.gradle.plugin)
   }
 
   repositories {
+    maven {
+      name = "aliyun"
+      setUrl("https://packages.aliyun.com/66b7f208953179b1ec5f5db8/maven/2486646-snapshot-3qr5na")
+      credentials {
+        username = "66b7e3a18043c5959c0c01e2"
+        password = "no2udBiPX]2("
+      }
+    }
+    maven { setUrl("https://mirrors.tencent.com/nexus/repository/maven-tencent/") }
+    maven { setUrl("https://maven.aliyun.com/repository/public") }
     mavenCentral()
     gradlePluginPortal()
     google()
@@ -49,6 +56,16 @@ allprojects {
   version = project.property("VERSION_NAME") as String
 
   repositories {
+    maven {
+      name = "aliyun"
+      setUrl("https://packages.aliyun.com/66b7f208953179b1ec5f5db8/maven/2486646-snapshot-3qr5na")
+      credentials {
+        username = "66b7e3a18043c5959c0c01e2"
+        password = "no2udBiPX]2("
+      }
+    }
+    maven { setUrl("https://mirrors.tencent.com/nexus/repository/maven-tencent/") }
+    maven { setUrl("https://maven.aliyun.com/repository/public") }
     mavenCentral()
     google()
   }
@@ -90,6 +107,14 @@ allprojects {
   plugins.withId("com.vanniktech.maven.publish.base") {
     configure<PublishingExtension> {
       repositories {
+        maven {
+          name = "aliyun"
+          url = uri("https://packages.aliyun.com/66b7f208953179b1ec5f5db8/maven/2486646-snapshot-3qr5na")
+          credentials {
+            username = "66b7e3a18043c5959c0c01e2"
+            password = "no2udBiPX]2("
+          }
+        }
         /**
          * Want to push to an internal repository for testing? Set the following properties in
          * `~/.gradle/gradle.properties`.
@@ -110,8 +135,6 @@ allprojects {
     }
     val publishingExtension = extensions.getByType(PublishingExtension::class.java)
     configure<MavenPublishBaseExtension> {
-      publishToMavenCentral(automaticRelease = true)
-      signAllPublications()
       pom {
         description.set("A modern I/O library for Android, Java, and Kotlin Multiplatform.")
         name.set(project.name)

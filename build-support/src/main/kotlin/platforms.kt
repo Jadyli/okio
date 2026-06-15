@@ -34,51 +34,27 @@ fun KotlinMultiplatformExtension.configureOrCreateOkioPlatforms() {
 }
 
 fun KotlinMultiplatformExtension.configureOrCreateNativePlatforms() {
-  iosX64()
   iosArm64()
   iosSimulatorArm64()
-  tvosX64()
-  tvosArm64()
-  tvosSimulatorArm64()
-  watchosArm32()
-  watchosArm64()
-  watchosDeviceArm64()
-  watchosX64()
-  watchosSimulatorArm64()
-  // Required to generate tests tasks: https://youtrack.jetbrains.com/issue/KT-26547
-  linuxX64()
-  linuxArm64()
-  macosX64()
-  macosArm64()
-  mingwX64()
+  ohosArm64()
 }
 
 val appleTargets = listOf(
   "iosArm64",
-  "iosX64",
   "iosSimulatorArm64",
-  "macosX64",
-  "macosArm64",
-  "tvosArm64",
-  "tvosX64",
-  "tvosSimulatorArm64",
-  "watchosArm32",
-  "watchosArm64",
-  "watchosDeviceArm64",
-  "watchosX64",
-  "watchosSimulatorArm64",
 )
 
-val mingwTargets = listOf(
-  "mingwX64",
+val mingwTargets = emptyList<String>()
+
+val linuxTargets = emptyList<String>()
+
+val ohosTargets = listOf(
+  "ohosArm64",
 )
 
-val linuxTargets = listOf(
-  "linuxX64",
-  "linuxArm64",
-)
+val unixTargets = appleTargets + linuxTargets + ohosTargets
 
-val nativeTargets = appleTargets + linuxTargets + mingwTargets
+val nativeTargets = unixTargets + mingwTargets
 
 val wasmTargets = listOf(
   "wasmJs",

@@ -16,198 +16,174 @@
 
 package okio
 
-import kotlin.jvm.JvmName
-import kotlin.jvm.JvmOverloads
-import kotlin.jvm.JvmStatic
+import okio.internal.HashFunction
+import okio.internal.Hmac
+import okio.internal.Md5
+import okio.internal.Sha1
+import okio.internal.Sha256
+import okio.internal.Sha512
+import okio.internal.commonBase64
+import okio.internal.commonBase64Url
+import okio.internal.commonCompareTo
+import okio.internal.commonCopyInto
+import okio.internal.commonDecodeBase64
+import okio.internal.commonDecodeHex
+import okio.internal.commonEncodeUtf8
+import okio.internal.commonEndsWith
+import okio.internal.commonEquals
+import okio.internal.commonGetByte
+import okio.internal.commonGetSize
+import okio.internal.commonHashCode
+import okio.internal.commonHex
+import okio.internal.commonIndexOf
+import okio.internal.commonInternalArray
+import okio.internal.commonLastIndexOf
+import okio.internal.commonOf
+import okio.internal.commonRangeEquals
+import okio.internal.commonStartsWith
+import okio.internal.commonSubstring
+import okio.internal.commonToAsciiLowercase
+import okio.internal.commonToAsciiUppercase
+import okio.internal.commonToByteArray
+import okio.internal.commonToByteString
+import okio.internal.commonToString
+import okio.internal.commonUtf8
+import okio.internal.commonWrite
 
-/**
- * An immutable sequence of bytes.
- *
- * Byte strings compare lexicographically as a sequence of **unsigned** bytes. That is, the byte
- * string `ff` sorts after `00`. This is counter to the sort order of the corresponding bytes,
- * where `-1` sorts before `0`.
- *
- * **Full disclosure:** this class provides untrusted input and output streams with raw access to
- * the underlying byte array. A hostile stream implementation could keep a reference to the mutable
- * byte string, violating the immutable guarantee of this class. For this reason a byte string's
- * immutability guarantee cannot be relied upon for security in applets and other environments that
- * run both trusted and untrusted code in the same process.
- */
-expect open class ByteString
-// Trusted internal constructor doesn't clone data.
-internal constructor(data: ByteArray) : Comparable<ByteString> {
-  internal val data: ByteArray
+open class ByteString
+internal constructor(
+  internal val data: ByteArray,
+) : Comparable<ByteString> {
+  @Suppress("SetterBackingFieldAssignment")
+  internal var hashCode: Int = 0 // 0 if unknown.
+    set(value) {
+      // Do nothing to avoid IllegalImmutabilityException.
+    }
 
-  internal var hashCode: Int
-  internal var utf8: String?
+  @Suppress("SetterBackingFieldAssignment")
+  internal var utf8: String? = null
+    set(value) {
+      // Do nothing to avoid IllegalImmutabilityException.
+    }
 
-  /** Constructs a new `String` by decoding the bytes as `UTF-8`. */
-  fun utf8(): String
+  open fun utf8(): String = commonUtf8()
 
-  /**
-   * Returns this byte string encoded as [Base64](http://www.ietf.org/rfc/rfc2045.txt). In violation
-   * of the RFC, the returned string does not wrap lines at 76 columns.
-   */
-  fun base64(): String
+  open fun base64(): String = commonBase64()
 
-  /** Returns this byte string encoded as [URL-safe Base64](http://www.ietf.org/rfc/rfc4648.txt). */
-  fun base64Url(): String
+  open fun base64Url(): String = commonBase64Url()
 
-  /** Returns this byte string encoded in hexadecimal. */
-  fun hex(): String
+  open fun hex(): String = commonHex()
 
-  /**
-   * Returns the 128-bit MD5 hash of this byte string.
-   *
-   * MD5 has been vulnerable to collisions since 2004. It should not be used in new code.
-   */
-  fun md5(): ByteString
+  fun md5() = digest(Md5())
 
-  /**
-   * Returns the 160-bit SHA-1 hash of this byte string.
-   *
-   * SHA-1 has been vulnerable to collisions since 2017. It should not be used in new code.
-   */
-  fun sha1(): ByteString
+  fun sha1() = digest(Sha1())
 
-  /** Returns the 256-bit SHA-256 hash of this byte string. */
-  fun sha256(): ByteString
+  fun sha256() = digest(Sha256())
 
-  /** Returns the 512-bit SHA-512 hash of this byte string. */
-  fun sha512(): ByteString
+  fun sha512() = digest(Sha512())
 
-  /** Returns the 160-bit SHA-1 HMAC of this byte string. */
-  fun hmacSha1(key: ByteString): ByteString
+  /** Returns the 160-bit SHA-1 HMAC of this byte string.  */
+  fun hmacSha1(key: ByteString) = digest(Hmac.sha1(key))
 
-  /** Returns the 256-bit SHA-256 HMAC of this byte string. */
-  fun hmacSha256(key: ByteString): ByteString
+  /** Returns the 256-bit SHA-256 HMAC of this byte string.  */
+  fun hmacSha256(key: ByteString) = digest(Hmac.sha256(key))
 
-  /** Returns the 512-bit SHA-512 HMAC of this byte string. */
-  fun hmacSha512(key: ByteString): ByteString
+  /** Returns the 512-bit SHA-512 HMAC of this byte string.  */
+  fun hmacSha512(key: ByteString) = digest(Hmac.sha512(key))
 
-  /**
-   * Returns a byte string equal to this byte string, but with the bytes 'A' through 'Z' replaced
-   * with the corresponding byte in 'a' through 'z'. Returns this byte string if it contains no
-   * bytes in 'A' through 'Z'.
-   */
-  fun toAsciiLowercase(): ByteString
+  internal open fun digest(hashFunction: HashFunction): ByteString {
+    hashFunction.update(data, 0, size)
+    val digestBytes = hashFunction.digest()
+    return ByteString(digestBytes)
+  }
 
-  /**
-   * Returns a byte string that is a substring of this byte string, beginning at the specified
-   * `beginIndex` and ends at the specified `endIndex`. Returns this byte string if `beginIndex` is
-   * 0 and `endIndex` is the length of this byte string.
-   */
-  fun substring(beginIndex: Int = 0, endIndex: Int = size): ByteString
+  open fun toAsciiLowercase(): ByteString = commonToAsciiLowercase()
 
-  /**
-   * Returns a byte string equal to this byte string, but with the bytes 'a' through 'z' replaced
-   * with the corresponding byte in 'A' through 'Z'. Returns this byte string if it contains no
-   * bytes in 'a' through 'z'.
-   */
-  fun toAsciiUppercase(): ByteString
+  open fun toAsciiUppercase(): ByteString = commonToAsciiUppercase()
 
-  /** Returns the byte at `pos`. */
-  internal fun internalGet(pos: Int): Byte
+  open fun substring(beginIndex: Int = 0, endIndex: Int = size): ByteString =
+    commonSubstring(beginIndex, endIndex)
 
-  /** Returns the byte at `index`. */
-  @JvmName("getByte")
-  operator fun get(index: Int): Byte
+  internal open fun internalGet(pos: Int): Byte {
+    if (pos >= size || pos < 0) throw ArrayIndexOutOfBoundsException("size=$size pos=$pos")
+    return commonGetByte(pos)
+  }
 
-  /** Returns the number of bytes in this ByteString. */
-  val size: Int
-    @JvmName("size")
-    get
+  operator fun get(index: Int): Byte = internalGet(index)
 
-  // Hack to work around Kotlin's limitation for using JvmName on open/override vals/funs
-  internal fun getSize(): Int
+  val size
+    get() = getSize()
 
-  /** Returns a byte array containing a copy of the bytes in this `ByteString`. */
-  fun toByteArray(): ByteArray
+  internal open fun getSize() = commonGetSize()
 
-  /** Writes the contents of this byte string to `buffer`. */
-  internal fun write(buffer: Buffer, offset: Int, byteCount: Int)
+  open fun toByteArray() = commonToByteArray()
 
-  /** Returns the bytes of this string without a defensive copy. Do not mutate!  */
-  internal fun internalArray(): ByteArray
+  internal open fun internalArray() = commonInternalArray()
 
-  /**
-   * Returns true if the bytes of this in `[offset..offset+byteCount)` equal the bytes of `other` in
-   * `[otherOffset..otherOffset+byteCount)`. Returns false if either range is out of bounds.
-   */
-  fun rangeEquals(offset: Int, other: ByteString, otherOffset: Int, byteCount: Int): Boolean
+  internal open fun write(buffer: Buffer, offset: Int, byteCount: Int) =
+    commonWrite(buffer, offset, byteCount)
 
-  /**
-   * Returns true if the bytes of this in `[offset..offset+byteCount)` equal the bytes of `other` in
-   * `[otherOffset..otherOffset+byteCount)`. Returns false if either range is out of bounds.
-   */
-  fun rangeEquals(offset: Int, other: ByteArray, otherOffset: Int, byteCount: Int): Boolean
+  open fun rangeEquals(
+    offset: Int,
+    other: ByteString,
+    otherOffset: Int,
+    byteCount: Int,
+  ): Boolean = commonRangeEquals(offset, other, otherOffset, byteCount)
 
-  /**
-   * Copies bytes of this in `[offset..offset+byteCount]` to other in
-   * `[targetOffset..targetOffset+byteCount]`.
-   *
-   * @throws IndexOutOfBoundsException if either range is out of bounds.
-   */
-  fun copyInto(offset: Int = 0, target: ByteArray, targetOffset: Int = 0, byteCount: Int)
+  open fun rangeEquals(
+    offset: Int,
+    other: ByteArray,
+    otherOffset: Int,
+    byteCount: Int,
+  ): Boolean = commonRangeEquals(offset, other, otherOffset, byteCount)
 
-  fun startsWith(prefix: ByteString): Boolean
+  open fun copyInto(
+    offset: Int = 0,
+    target: ByteArray,
+    targetOffset: Int = 0,
+    byteCount: Int,
+  ) = commonCopyInto(offset, target, targetOffset, byteCount)
 
-  fun startsWith(prefix: ByteArray): Boolean
+  fun startsWith(prefix: ByteString) = commonStartsWith(prefix)
 
-  fun endsWith(suffix: ByteString): Boolean
+  fun startsWith(prefix: ByteArray) = commonStartsWith(prefix)
 
-  fun endsWith(suffix: ByteArray): Boolean
+  fun endsWith(suffix: ByteString) = commonEndsWith(suffix)
 
-  @JvmOverloads
-  fun indexOf(other: ByteString, fromIndex: Int = 0): Int
+  fun endsWith(suffix: ByteArray) = commonEndsWith(suffix)
 
-  @JvmOverloads
-  fun indexOf(other: ByteArray, fromIndex: Int = 0): Int
+  fun indexOf(other: ByteString, fromIndex: Int = 0) = indexOf(other.internalArray(), fromIndex)
 
-  fun lastIndexOf(other: ByteString, fromIndex: Int = size): Int
+  open fun indexOf(other: ByteArray, fromIndex: Int = 0) = commonIndexOf(other, fromIndex)
 
-  fun lastIndexOf(other: ByteArray, fromIndex: Int = size): Int
+  fun lastIndexOf(other: ByteString, fromIndex: Int = size) = commonLastIndexOf(other, fromIndex)
 
-  override fun equals(other: Any?): Boolean
+  open fun lastIndexOf(other: ByteArray, fromIndex: Int = size) = commonLastIndexOf(other, fromIndex)
 
-  override fun hashCode(): Int
+  override fun equals(other: Any?) = commonEquals(other)
 
-  override fun compareTo(other: ByteString): Int
+  override fun hashCode() = commonHashCode()
+
+  override fun compareTo(other: ByteString) = commonCompareTo(other)
 
   /**
    * Returns a human-readable string that describes the contents of this byte string. Typically this
    * is a string like `[text=Hello]` or `[hex=0000ffff]`.
    */
-  override fun toString(): String
+  override fun toString() = commonToString()
 
   companion object {
-    /** A singleton empty `ByteString`. */
-    val EMPTY: ByteString
+    val EMPTY: ByteString = ByteString(byteArrayOf())
 
-    /** Returns a new byte string containing a clone of the bytes of `data`. */
-    @JvmStatic
-    fun of(vararg data: Byte): ByteString
+    fun of(vararg data: Byte) = commonOf(data)
 
-    /**
-     * Returns a new [ByteString] containing a copy of `byteCount` bytes of this [ByteArray]
-     * starting at `offset`.
-     */
-    @JvmStatic
-    fun ByteArray.toByteString(offset: Int = 0, byteCount: Int = size): ByteString
+    fun ByteArray.toByteString(offset: Int = 0, byteCount: Int = size): ByteString =
+      commonToByteString(offset, byteCount)
 
-    /** Returns a new byte string containing the `UTF-8` bytes of this [String]. */
-    @JvmStatic
-    fun String.encodeUtf8(): ByteString
+    fun String.encodeUtf8(): ByteString = commonEncodeUtf8()
 
-    /**
-     * Decodes the Base64-encoded bytes and returns their value as a byte string. Returns null if
-     * this is not a Base64-encoded sequence of bytes.
-     */
-    @JvmStatic
-    fun String.decodeBase64(): ByteString?
+    fun String.decodeBase64(): ByteString? = commonDecodeBase64()
 
-    /** Decodes the hex-encoded bytes and returns their value a byte string. */
-    @JvmStatic
-    fun String.decodeHex(): ByteString
+    fun String.decodeHex() = commonDecodeHex()
   }
 }

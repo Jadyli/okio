@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
 
 plugins {
   kotlin("multiplatform")
-  id("app.cash.burst")
   id("build-support")
 }
 
@@ -68,8 +67,10 @@ kotlin {
           wasmMain.dependsOn(commonMain)
         }
       val wasmWasiMain by getting {
-        dependencies {
-          implementation(project(":okio-wasifilesystem"))
+        project.findProject(":okio-wasifilesystem")?.let { wasiFileSystem ->
+          dependencies {
+            implementation(wasiFileSystem)
+          }
         }
       }
     }
