@@ -36,7 +36,30 @@ fun KotlinMultiplatformExtension.configureOrCreateOkioPlatforms() {
 fun KotlinMultiplatformExtension.configureOrCreateNativePlatforms() {
   iosArm64()
   iosSimulatorArm64()
-  ohosArm64()
+  configureOhosArm64Target()
+}
+
+private fun KotlinMultiplatformExtension.configureOhosArm64Target() {
+  val target = javaClass.methods
+    .firstOrNull { it.name == "ohosArm64" && it.parameterCount == 0 }
+    ?.invoke(this)
+  if (target != null) return
+
+  val presets = javaClass.methods
+    .firstOrNull { it.name == "getPresets" && it.parameterCount == 0 }
+    ?.invoke(this)
+  val preset = presets
+    ?.javaClass
+    ?.methods
+    ?.firstOrNull { it.name == "getByName" && it.parameterTypes.contentEquals(arrayOf(String::class.java)) }
+    ?.invoke(presets, "ohosArm64")
+  val targetFromPreset = javaClass.methods.firstOrNull { it.name == "targetFromPreset" && it.parameterCount == 1 }
+  if (preset != null && targetFromPreset != null) {
+    targetFromPreset.invoke(this, preset)
+    return
+  }
+
+  error("Kotlin Multiplatform does not expose mandatory ohosArm64 target under the current Gradle/KGP classpath.")
 }
 
 val appleTargets = listOf(

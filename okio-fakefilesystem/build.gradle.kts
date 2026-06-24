@@ -31,7 +31,8 @@ kotlin {
     }
   }
   if (kmpNativeEnabled) {
-    configureOrCreateNativePlatforms()
+    iosArm64()
+    iosSimulatorArm64()
   }
   sourceSets {
     all {
@@ -60,7 +61,7 @@ kotlin {
       getByName("jsMain").dependsOn(nonJvmMain)
     }
     if (kmpNativeEnabled) {
-      for (childTarget in nativeTargets) {
+      for (childTarget in appleTargets) {
         get("${childTarget}Main").dependsOn(nonJvmMain)
       }
     }
